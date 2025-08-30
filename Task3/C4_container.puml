@@ -1,0 +1,70 @@
+@startuml
+
+title Диаграмма контейнеров в нотации C4 банка "Стандарт"
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(user, "Клиент", "Пользователь сайта и интернет-банка")
+Person(call_center_user, "Менеджер колл-центра", "Пользователь системы кол-центра банка `Стандарт`")
+Person_Ext(partner_call_center_user, "Менеджер партнерского колл-центра", "Пользователь системы партнерского кол-центра")
+Person(front_office_user, "Сотрудник фронт-офиса", "Работает с клиентами в отделении банка")
+Person(back_office_user, "Сотрудник бэк-офиса", "Работает с заявками на депозит: утверждает ставки, открывает счета")
+
+System(call_center, "Call-центр", "Система колл-центра банка")
+System_Ext(partner_call_center, "Партнерский Call-центр", "Система партнерского колл-центра")
+System_Ext(sms_gateway, "СМС-шлюз", "СМС-шлюз телеком-оператора")
+System(site, "Сайт", "Сайт банка")
+
+ContainerQueue(kafka_topik, "Kafka topic")
+
+System_Boundary(internet_bank, "Интернет-банк") {
+    Container(internet_bank_monolith, "Веб-приложение - монолит", "ASP.NET MVC 4.5, .NET Framework 4.5")
+    ContainerDb(internet_bank_db, "БД", "MS SQL")
+
+    Container(deposit_service, "Сервис депозитов", "Java Spring Boot", "Сервис аккумулирует и обрабатывает информацию о депозитных счетах клиентов банка")
+    ContainerDb(deposit_service_db, "БД депозитов", "MS SQL")
+
+    Rel(deposit_service, deposit_service_db, "Читает/записывает данные по депозитным счетам")
+
+    Rel(internet_bank_monolith, internet_bank_db, "Читает/записывает данные")
+
+}
+System_Boundary(abs, "Автоматизированная банковская система") {
+    Container(abs_client, "Десктопный клиент АБС", "Delphi")
+    Container(abs_api, "API-клиент АБС", "Java Spring Boot")
+    Container(abs_consumer, "Консьюмер создания депозита", "Java Spring Boot")
+    ContainerDb(abs_db, "БД", "Oracle")
+    Rel(abs_client, abs_db, "Читает/записывает данные")
+    Rel(abs_api, abs_db, "Читает данные")
+}
+
+Rel(internet_bank_monolith, deposit_service, "Проксирует запросы на получение и создание депозитов, используя Anti-corruption Layer")
+
+Rel(internet_bank_monolith, abs_db, "Проведение платежей и открытие счетов")
+
+Rel(deposit_service, kafka_topik, "Отправляет новый депозит")
+Rel(deposit_service, abs_api, "Получает данные по депозитам и ставкам")
+Rel(abs_consumer, kafka_topik, "Получает новый депозит")
+Rel(abs_consumer, abs_db, "Запись данных о депозите")
+
+
+
+Rel(user, site, "Просматривает доступные депозиты. Отправляет заявку на открытие")
+Rel(user, internet_bank_monolith, "Просматривает доступные депозиты. Отправляет заявку на открытие")
+Rel(partner_call_center_user, partner_call_center, "Обрабатывает входящие звонки")
+Rel(call_center_user, call_center, "Обрабатывает входящие звонки")
+Rel(front_office_user, deposit_service, "Отправляет заявку на открытие депозита клиента")
+Rel(back_office_user, abs_client, "Подтверждает ставку по депозиту. Открывает счет")
+
+Rel(site, deposit_service, "Получение актуальных продуктов и ставок")
+
+Rel(site, sms_gateway, "Отправляет СМС клиенту с кодом подтверждения заявки на депозит")
+Rel(deposit_service, sms_gateway, "Отправляет СМС клиенту с кодом подтверждения заявки на депозит")
+Rel(abs_client, sms_gateway, "Отправляет СМС клиенту с информацией об открытом депозите")
+
+
+
+
+@enduml
