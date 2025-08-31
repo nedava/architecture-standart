@@ -1,0 +1,45 @@
+@startuml
+
+title Диаграмма контейнеров в нотации C4 в контексте задачи "Передача ставок в кол-центр"
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+
+Person(call_center_user, "Менеджер колл-центра", "Пользователь системы кол-центра банка `Стандарт`")
+Person_Ext(partner_call_center_user, "Менеджер партнерского колл-центра", "Пользователь системы партнерского кол-центра")
+
+
+System_Boundary(call_center, "Call-центр", "Система колл-центра банка") {
+    Container(call_center_front, "SPA", "React.js")
+    Container(call_center_api, "API", "Java Spring Boot")
+    Container(call_center_worker, "Воркер обновления данных по ставкам", "Java")
+    ContainerDb(call_center_db, "БД", "PostgreSQL")
+    Rel(call_center_front, call_center_api, "Отправляет запросы в бэкенд")
+    Rel(call_center_api, call_center_db, "Читает/записывает данные")
+    Rel(call_center_worker, call_center_db, "Читает/записывает данные")
+}
+System_Boundary(partner_call_center, "Партнерский Call-центр", "Система партнерского колл-центра") {
+    Container_Ext(partner_call_center_app, "Web-приложение")
+    Container_Ext(partner_call_center_dir, "Директория с файлами", "","Содержит файлы с информацией об актуальных ставках по депозитам")
+    Rel(partner_call_center_app, partner_call_center_dir, "Получает данные о ставках из файлов")
+}
+System_Boundary(abs, "Автоматизированная банковская система") {
+    Container(abs_client, "Десктопный клиент АБС", "Delphi")
+    Container(abs_api, "API АБС", "Java Spring Boot")
+    Container(abs_consumer, "Консьюмер создания депозита", "Java Spring Boot")
+    Container(abs_worker, "Воркер обновления данных по ставкам", "Java Spring Boot")
+    ContainerDb(abs_db, "БД", "Oracle")
+    Rel(abs_client, abs_db, "Читает/записывает данные")
+    Rel(abs_api, abs_db, "Читает данные")
+    Rel(abs_worker, abs_db, "Читает данные")
+}
+
+Rel(partner_call_center_user, partner_call_center_app, "Получает данные по депозитам и ставкам")
+Rel(call_center_user, call_center_front, "Получает данные по депозитам и ставкам")
+
+Rel(call_center_worker, abs_api, "Получение актуальных продуктов и ставок")
+Rel(abs_worker, partner_call_center_dir, "Выгружает данные по ставкам в виде файлов в директорию")
+
+@enduml
