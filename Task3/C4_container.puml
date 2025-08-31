@@ -33,7 +33,7 @@ System_Boundary(internet_bank, "Интернет-банк") {
 }
 System_Boundary(abs, "Автоматизированная банковская система") {
     Container(abs_client, "Десктопный клиент АБС", "Delphi")
-    Container(abs_api, "API-клиент АБС", "Java Spring Boot")
+    Container(abs_api, "API АБС", "Java Spring Boot")
     Container(abs_consumer, "Консьюмер создания депозита", "Java Spring Boot")
     ContainerDb(abs_db, "БД", "Oracle")
     Rel(abs_client, abs_db, "Читает/записывает данные")
@@ -58,7 +58,7 @@ Rel(call_center_user, call_center, "Обрабатывает входящие з
 Rel(front_office_user, deposit_service, "Отправляет заявку на открытие депозита клиента")
 Rel(back_office_user, abs_client, "Подтверждает ставку по депозиту. Открывает счет")
 
-Rel(site, deposit_service, "Получение актуальных продуктов и ставок")
+Rel(site, abs_api, "Получение актуальных продуктов и ставок")
 
 Rel(site, sms_gateway, "Отправляет СМС клиенту с кодом подтверждения заявки на депозит")
 Rel(deposit_service, sms_gateway, "Отправляет СМС клиенту с кодом подтверждения заявки на депозит")

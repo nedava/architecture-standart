@@ -1,0 +1,21 @@
+@startuml
+
+title Диаграмма контекста в нотации C4 в контексте задачи "Передача ставок в кол-центр"
+
+top to bottom direction
+
+!includeurl https://raw.githubusercontent.com/RicardoNiepel/C4-PlantUML/master/C4_Component.puml
+
+Person(call_center_user, "Менеджер колл-центра", "Пользователь системы кол-центра банка `Стандарт`")
+Person_Ext(partner_call_center_user, "Менеджер партнерского колл-центра", "Пользователь системы партнерского кол-центра")
+
+System(call_center, "Call-центр", "Система колл-центра банка")
+System_Ext(partner_call_center, "Партнерский Call-центр", "Система партнерского колл-центра")
+System(abs, "АБС", "Автоматизированная банковская система")
+
+Rel(partner_call_center_user, partner_call_center, "Обрабатывает входящие звонки")
+Rel(call_center_user, call_center, "Обрабатывает входящие звонки")
+Rel(call_center, abs, "Получение актуальных продуктов и ставок")
+Rel(abs, partner_call_center, "Передача актуальных продуктов и ставок" )
+
+@enduml
